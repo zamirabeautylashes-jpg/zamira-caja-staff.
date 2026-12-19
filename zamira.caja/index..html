@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Planilla Semanal de Caja y Staff · Zamira®</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#120509',
+            burgundyDeep: '#1f090f',
+            burgundy: '#2d0d16',
+            gold: '#d4af37',
+            goldLight: '#f3e5ab',
+            ivory: '#faf7f2',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #120509; color: #faf7f2; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .gold-btn { background: linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #c49b27 100%); color: #120509; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+    <div class="bg-burgundyDeep/95 border border-gold/60 text-ivory px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-medium flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-gold"></span>
+      <span id="toastMsg">Listo</span>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-obsidian/95 backdrop-blur-md border-b border-gold/25 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-burgundy border border-gold/50 flex items-center justify-center text-gold">
+          <i class="fa-solid fa-cash-register"></i>
+        </div>
+        <div>
+          <span class="font-serif text-lg font-bold tracking-wide text-ivory">ZAMIRA®</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-goldLight uppercase tracking-widest font-semibold ml-1">Cierre Semanal</span>
+          <p class="text-[11px] text-ivory/65">Caja semanal, comisiones, vales y propinas</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-burgundyDeep hover:bg-burgundy border border-gold/40 text-goldLight text-xs font-semibold">
+          <i class="fa-solid fa-file-excel mr-1"></i> Exportar CSV
+        </button>
+        <button id="closeWeekBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-semibold">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Cerrar Semana
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-5">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-burgundyDeep border border-gold/30 rounded-2xl p-4">
+        <span class="text-[10px] uppercase tracking-wider text-ivory/60 font-semibold">Facturación Semana</span>
+        <p id="kpiTotalBilled" class="font-serif text-3xl font-bold text-ivory mt-1">$0</p>
+        <span id="kpiTotalCount" class="text-[11px] text-goldLight">0 servicios</span>
+      </div>
+      <div class="bg-burgundyDeep border border-gold/45 rounded-2xl p-4">
+        <span class="text-[10px] uppercase tracking-wider text-gold font-semibold">Total a Pagar Staff</span>
+        <p id="kpiTotalStaffPay" class="font-serif text-3xl font-bold text-goldLight mt-1">$0</p>
+        <span class="text-[11px] text-ivory/60">Comisiones + propinas − vales</span>
+      </div>
+      <div class="bg-burgundyDeep border border-emerald-500/35 rounded-2xl p-4">
+        <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Neto Estudio</span>
+        <p id="kpiStudioNet" class="font-serif text-3xl font-bold text-emerald-300 mt-1">$0</p>
+        <span class="text-[11px] text-ivory/60">Caja libre</span>
+      </div>
+      <div class="bg-burgundyDeep border border-gold/25 rounded-2xl p-4 flex flex-col justify-between text-xs">
+        <div class="flex justify-between"><span class="text-ivory/65">Efectivo:</span><strong id="kpiCash">$0</strong></div>
+        <div class="flex justify-between"><span class="text-ivory/65">Transferencia:</span><strong id="kpiTransfer">$0</strong></div>
+        <div class="flex justify-between"><span class="text-ivory/65">Tarjeta / MP:</span><strong id="kpiCard">$0</strong></div>
+      </div>
+    </section>
+
+    <section class="bg-burgundyDeep/95 border border-gold/35 rounded-3xl p-5 space-y-4">
+      <h2 class="font-serif text-xl sm:text-2xl font-bold text-ivory">＋ Cargar Servicio Realizado</h2>
+      <form id="serviceForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Fecha</label>
+          <input id="inputDate" type="date" required class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs text-ivory" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Profesional</label>
+          <input id="inputStaff" type="text" required placeholder="Ej: Avril" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs text-ivory" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Servicio</label>
+          <input id="inputService" type="text" required placeholder="Ej: Volumen Hawaiano" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs text-ivory" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Cobrado ($)</label>
+          <input id="inputAmount" type="number" min="0" step="100" required placeholder="28000" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs font-bold text-goldLight" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Tipo Pago Staff</label>
+          <select id="inputPayType" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs text-ivory">
+            <option value="pct">Porcentaje (%)</option>
+            <option value="fixed">Monto fijo ($)</option>
+          </select>
+        </div>
+        <div>
+          <label id="inputPayValueLabel" class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">% Comisión</label>
+          <input id="inputPayValue" type="number" min="0" step="1" required value="40" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs font-bold text-ivory" />
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase tracking-wider text-goldLight mb-1">Medio de Pago</label>
+          <select id="inputPayment" class="w-full bg-obsidian border border-gold/30 rounded-xl px-3 py-2.5 text-xs text-ivory">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Tarjeta / MP">Tarjeta / MP</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4">
+          <input id="inputClientNote" type="text" placeholder="Clienta u observación (opcional)" class="w-full bg-obsidian border border-gold/20 rounded-xl px-3 py-2 text-xs text-ivory/85" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-2">
+          <button type="submit" class="gold-btn w-full py-2.5 px-4 rounded-xl text-xs font-bold">＋ Agregar a la Semana</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="font-serif text-xl sm:text-2xl font-bold text-ivory">Liquidación por Profesional</h2>
+      <div id="staffSummaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section class="bg-burgundyDeep/90 border border-gold/30 rounded-3xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-serif text-xl font-bold text-ivory">Detalle de Servicios</h2>
+        <select id="filterStaffSelect" class="bg-obsidian border border-gold/35 rounded-xl px-3 py-1.5 text-xs text-ivory">
+          <option value="ALL">Todas las profesionales</option>
+        </select>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-gold/25 text-goldLight uppercase tracking-wider text-[10px]">
+              <th class="py-2.5 px-2">Fecha</th>
+              <th class="py-2.5 px-2">Staff</th>
+              <th class="py-2.5 px-2">Servicio</th>
+              <th class="py-2.5 px-2">Pago</th>
+              <th class="py-2.5 px-2 text-right">Cobrado</th>
+              <th class="py-2.5 px-2 text-center">Regla</th>
+              <th class="py-2.5 px-2 text-right">Pago Staff</th>
+              <th class="py-2.5 px-2 text-right">Neto Estudio</th>
+              <th class="py-2.5 px-2 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="entriesTableBody" class="divide-y divide-white/10"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'zamira_caja_staff_v1';
+
+    const DEFAULT_STATE = {
+      entries: [
+        { id: '1', date: new Date().toISOString().slice(0, 10), staff: 'Avril', service: 'Fibras Tecnológicas', clientNote: '', payment: 'Transferencia', amount: 28000, payType: 'pct', payValue: 40 },
+        { id: '2', date: new Date().toISOString().slice(0, 10), staff: 'Alma', service: 'Service Quincenal (70%)', clientNote: '', payment: 'Efectivo', amount: 19600, payType: 'fixed', payValue: 8000 }
+      ],
+      adjustments: {} // { [staffName]: { advance: 0, tip: 0 } }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const entries = Array.isArray(parsed.entries)
+          ? parsed.entries.map(e => ({
+              ...e,
+              payType: e.payType === 'fixed' ? 'fixed' : 'pct',
+              payValue: Number(e.payValue ?? e.commissionPct ?? 0)
+            }))
+          : DEFAULT_STATE.entries;
+        return {
+          entries,
+          adjustments: parsed.adjustments && typeof parsed.adjustments === 'object' ? parsed.adjustments : {}
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignorar si el almacenamiento está bloqueado
+      }
+    }
+
+    function calcEntryPay(entry) {
+      const amount = Math.max(0, Number(entry.amount) || 0);
+      const val = Math.max(0, Number(entry.payValue) || 0);
+      if (entry.payType === 'fixed') return Math.min(amount, val);
+      return (amount * Math.min(100, val)) / 100;
+    }
+
+    const state = loadState();
+
+    const formatARS = (v) => '$' + Math.round(Number(v) || 0).toLocaleString('es-AR');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('opacity-0', '-translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', '-translate-y-2');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, 2500);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function renderAll() {
+      const filterStaff = document.getElementById('filterStaffSelect').value;
+      const uniqueStaff = [...new Set(state.entries.map(e => e.staff))];
+      const selectEl = document.getElementById('filterStaffSelect');
+      const prev = selectEl.value;
+      selectEl.innerHTML = `<option value="ALL">Todas las profesionales</option>` + uniqueStaff.map(n => `<option value="${n}">${n}</option>`).join('');
+      selectEl.value = uniqueStaff.includes(prev) ? prev : 'ALL';
+
+      let totalBilled = 0, totalStaffPay = 0, payCash = 0, payTransfer = 0, payCard = 0;
+      const byStaff = {};
+
+      state.entries.forEach(e => {
+        const pay = calcEntryPay(e);
+        totalBilled += e.amount;
+        if (e.payment === 'Efectivo') payCash += e.amount;
+        else if (e.payment === 'Transferencia') payTransfer += e.amount;
+        else payCard += e.amount;
+
+        if (!byStaff[e.staff]) byStaff[e.staff] = { name: e.staff, count: 0, billed: 0, pay: 0 };
+        byStaff[e.staff].count += 1;
+        byStaff[e.staff].billed += e.amount;
+        byStaff[e.staff].pay += pay;
+      });
+
+      const staffCards = Object.values(byStaff).map(s => {
+        const adj = state.adjustments[s.name] || { advance: 0, tip: 0 };
+        const finalPay = Math.max(0, s.pay + (Number(adj.tip) || 0) - (Number(adj.advance) || 0));
+        totalStaffPay += finalPay;
+        return { ...s, advance: adj.advance || 0, tip: adj.tip || 0, finalPay, studioNet: s.billed - finalPay };
+      });
+
+      document.getElementById('kpiTotalBilled').textContent = formatARS(totalBilled);
+      document.getElementById('kpiTotalCount').textContent = `${state.entries.length} servicios`;
+      document.getElementById('kpiTotalStaffPay').textContent = formatARS(totalStaffPay);
+      document.getElementById('kpiStudioNet').textContent = formatARS(totalBilled - totalStaffPay);
+      document.getElementById('kpiCash').textContent = formatARS(payCash);
+      document.getElementById('kpiTransfer').textContent = formatARS(payTransfer);
+      document.getElementById('kpiCard').textContent = formatARS(payCard);
+
+      const grid = document.getElementById('staffSummaryGrid');
+      grid.innerHTML = staffCards.length === 0
+        ? `<div class="col-span-full bg-burgundyDeep/60 border border-gold/20 rounded-2xl p-6 text-center text-xs text-ivory/60">Sin servicios cargados.</div>`
+        : staffCards.map(s => `
+          <div class="bg-burgundyDeep border border-gold/35 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-gold/15 pb-2">
+              <div>
+                <h3 class="font-serif text-xl font-bold text-ivory">${s.name}</h3>
+                <span class="text-[11px] text-ivory/60">${s.count} servicios · Base ${formatARS(s.pay)}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/40 text-goldLight text-xs font-bold">Pagar: ${formatARS(s.finalPay)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="bg-obsidian/70 rounded-xl p-2">
+                <span class="block text-[10px] text-ivory/55">Propinas (+)</span>
+                <input type="number" min="0" step="100" data-adj-staff="${s.name}" data-adj-field="tip" value="${s.tip}" class="w-full bg-transparent font-bold text-emerald-300 focus:outline-none" />
+              </label>
+              <label class="bg-obsidian/70 rounded-xl p-2">
+                <span class="block text-[10px] text-ivory/55">Vales / Adelantos (−)</span>
+                <input type="number" min="0" step="100" data-adj-staff="${s.name}" data-adj-field="advance" value="${s.advance}" class="w-full bg-transparent font-bold text-rose-300 focus:outline-none" />
+              </label>
+            </div>
+            <button type="button" data-copy-staff="${s.name}" class="w-full py-2 rounded-xl bg-obsidian hover:bg-burgundy border border-gold/30 text-xs font-semibold text-goldLight">
+              <i class="fa-regular fa-copy mr-1"></i> Copiar resumen WhatsApp
+            </button>
+          </div>
+        `).join('');
+
+      const filtered = filterStaff === 'ALL' ? state.entries : state.entries.filter(e => e.staff === filterStaff);
+      const tbody = document.getElementById('entriesTableBody');
+      tbody.innerHTML = filtered.length === 0
+        ? `<tr><td colspan="9" class="py-6 text-center text-ivory/55">Sin movimientos.</td></tr>`
+        : filtered.map(e => {
+          const pay = calcEntryPay(e);
+          const ruleText = e.payType === 'fixed' ? `Fijo ${formatARS(e.payValue)}` : `${e.payValue}%`;
+          return `
+            <tr>
+              <td class="py-2.5 px-2 whitespace-nowrap text-ivory/80">${e.date}</td>
+              <td class="py-2.5 px-2 font-semibold text-ivory">${e.staff}</td>
+              <td class="py-2.5 px-2">${e.service}${e.clientNote ? `<span class="block text-[10px] text-ivory/55">${e.clientNote}</span>` : ''}</td>
+              <td class="py-2.5 px-2 text-ivory/75">${e.payment}</td>
+              <td class="py-2.5 px-2 text-right font-semibold">${formatARS(e.amount)}</td>
+              <td class="py-2.5 px-2 text-center text-goldLight whitespace-nowrap">${ruleText}</td>
+              <td class="py-2.5 px-2 text-right font-bold text-gold">${formatARS(pay)}</td>
+              <td class="py-2.5 px-2 text-right font-semibold text-emerald-300">${formatARS(e.amount - pay)}</td>
+              <td class="py-2.5 px-2 text-center"><button type="button" data-delete-id="${e.id}" class="text-rose-400 hover:text-rose-300 px-2 py-1"><i class="fa-solid fa-trash-can"></i></button></td>
+            </tr>
+          `;
+        }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inputDate').value = new Date().toISOString().slice(0, 10);
+
+      const payTypeEl = document.getElementById('inputPayType');
+      const payValueEl = document.getElementById('inputPayValue');
+      const payValueLabelEl = document.getElementById('inputPayValueLabel');
+
+      function syncPayRuleInputs() {
+        if (payTypeEl.value === 'fixed') {
+          payValueLabelEl.textContent = 'Monto fijo ($)';
+          payValueEl.removeAttribute('max');
+          payValueEl.step = '100';
+          payValueEl.placeholder = '8000';
+        } else {
+          payValueLabelEl.textContent = '% Comisión';
+          payValueEl.max = '100';
+          payValueEl.step = '1';
+          payValueEl.placeholder = '40';
+        }
+      }
+      payTypeEl.addEventListener('change', syncPayRuleInputs);
+      syncPayRuleInputs();
+
+      document.getElementById('serviceForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payType = payTypeEl.value === 'fixed' ? 'fixed' : 'pct';
+        const rawVal = Math.max(0, Number(payValueEl.value) || 0);
+        const payValue = payType === 'pct' ? Math.min(100, rawVal) : rawVal;
+
+        const entry = {
+          id: String(Date.now()),
+          date: document.getElementById('inputDate').value,
+          staff: document.getElementById('inputStaff').value.trim(),
+          service: document.getElementById('inputService').value.trim(),
+          clientNote: document.getElementById('inputClientNote').value.trim(),
+          payment: document.getElementById('inputPayment').value,
+          amount: Math.max(0, Number(document.getElementById('inputAmount').value) || 0),
+          payType,
+          payValue
+        };
+        state.entries.unshift(entry);
+        saveState();
+        document.getElementById('inputAmount').value = '';
+        document.getElementById('inputClientNote').value = '';
+        renderAll();
+        showToast(`Servicio de ${entry.staff} cargado`);
+      });
+
+      document.getElementById('staffSummaryGrid').addEventListener('input', (e) => {
+        const inp = e.target.closest('input[data-adj-staff]');
+        if (!inp) return;
+        const name = inp.getAttribute('data-adj-staff');
+        const field = inp.getAttribute('data-adj-field');
+        state.adjustments[name] = state.adjustments[name] || { advance: 0, tip: 0 };
+        state.adjustments[name][field] = Math.max(0, Number(inp.value) || 0);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('staffSummaryGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-copy-staff]');
+        if (!btn) return;
+        const name = btn.getAttribute('data-copy-staff');
+        const items = state.entries.filter(x => x.staff === name);
+        const basePay = items.reduce((s, x) => s + calcEntryPay(x), 0);
+        const adj = state.adjustments[name] || { advance: 0, tip: 0 };
+        const finalPay = Math.max(0, basePay + (adj.tip || 0) - (adj.advance || 0));
+        copyText(
+          `✨ *Cierre Semanal Zamira® · ${name}*\n` +
+          `• Servicios: ${items.length}\n` +
+          `• Pago por servicios: ${formatARS(basePay)}\n` +
+          `• Propinas: +${formatARS(adj.tip || 0)}\n` +
+          `• Vales/Adelantos: -${formatARS(adj.advance || 0)}\n` +
+          `✅ *Total a cobrar: ${formatARS(finalPay)}*`
+        );
+        showToast(`Resumen de ${name} copiado`);
+      });
+
+      document.getElementById('filterStaffSelect').addEventListener('change', renderAll);
+
+      document.getElementById('entriesTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-delete-id]');
+        if (!btn) return;
+        state.entries = state.entries.filter(x => x.id !== btn.getAttribute('data-delete-id'));
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (!state.entries.length) return showToast('No hay datos para exportar');
+        const headers = ['Fecha', 'Staff', 'Servicio', 'Pago', 'Cobrado', 'Tipo_Regla', 'Valor_Regla', 'Pago_Staff'];
+        const lines = [headers.join(',')];
+        state.entries.forEach(e => {
+          const pay = Math.round(calcEntryPay(e));
+          lines.push([e.date, `"${e.staff}"`, `"${e.service}"`, e.payment, e.amount, e.payType, e.payValue, pay].join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `caja-staff-zamira-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV descargado');
+      });
+
+      document.getElementById('closeWeekBtn').addEventListener('click', () => {
+        state.entries = [];
+        state.adjustments = {};
+        saveState();
+        renderAll();
+        showToast('Semana cerrada y planilla limpia');
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
